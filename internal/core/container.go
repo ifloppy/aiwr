@@ -54,6 +54,11 @@ var generatorNameKeys = map[string]bool{
 	"software": true, "tool": true, "engine": true,
 }
 
+// asciiFoldMarkup folds ASCII only, preserving byte offsets into the original UTF-8 source.
+func asciiFoldMarkup(text string) string {
+	return string(pdfASCIILower([]byte(text)))
+}
+
 // namedValueIsAI applies the upstream container rule shared by Markdown and
 // HTML: values under ordinary prose keys are only evidence when they contain
 // unambiguous provenance markers. Vendor names such as "Claude Monet" and
@@ -320,7 +325,7 @@ func xmlTextRuns(raw []byte, element string) []string {
 	text := string(raw)
 	openNeedle := "<" + element
 	closeNeedle := "</" + element
-	lower := strings.ToLower(text)
+	lower := asciiFoldMarkup(text)
 	openLower := strings.ToLower(openNeedle)
 	closeLower := strings.ToLower(closeNeedle)
 	parts := []string{}
@@ -1220,7 +1225,7 @@ func htmlNamedBlocks(text, name string) []textBlock {
 	if name == "" {
 		return nil
 	}
-	lower := strings.ToLower(text)
+	lower := asciiFoldMarkup(text)
 	needle := "<" + strings.ToLower(name)
 	closeNeedle := "</" + strings.ToLower(name)
 	closes := make([]textBlock, 0)
@@ -1285,7 +1290,7 @@ func htmlNamedBlocks(text, name string) []textBlock {
 }
 
 func htmlScriptBlocks(text string) []textBlock {
-	lower := strings.ToLower(text)
+	lower := asciiFoldMarkup(text)
 	closes := make([]textBlock, 0)
 	for pos := 0; pos < len(text); {
 		start := strings.Index(lower[pos:], "</script")
@@ -1394,7 +1399,7 @@ func scriptTagIsJSONLD(openTag string) bool {
 }
 
 func htmlMetaTags(text string) []textBlock {
-	lower := strings.ToLower(text)
+	lower := asciiFoldMarkup(text)
 	tags := make([]textBlock, 0)
 	for pos := 0; pos < len(text); {
 		start := strings.Index(lower[pos:], "<meta")
@@ -1712,7 +1717,7 @@ func stripXMLDeclarations(text string) (string, int) {
 }
 
 func svgRootStart(text string) (int, int) {
-	lower := strings.ToLower(text)
+	lower := asciiFoldMarkup(text)
 	for pos := 0; pos < len(text); {
 		if strings.HasPrefix(lower[pos:], "<![cdata[") {
 			end := strings.Index(lower[pos+9:], "]]>")
@@ -2858,7 +2863,7 @@ func isOOXMLBodyXML(format, name string) bool {
 }
 
 func xmlAttribute(tag, key string) string {
-	lowerTag, lowerKey := strings.ToLower(tag), strings.ToLower(key)
+	lowerTag, lowerKey := asciiFoldMarkup(tag), strings.ToLower(key)
 	for start := 0; start+len(lowerKey) <= len(lowerTag); {
 		offset := strings.Index(lowerTag[start:], lowerKey)
 		if offset < 0 {
@@ -2914,7 +2919,7 @@ func pruneOOXMLRelationships(name string, raw []byte, keptNames map[string]bool)
 		if xmlAttribute(tag, "TargetMode") != "" {
 			return false
 		}
-		target := strings.ReplaceAll(xmlAttribute(tag, "Target"), "\\", "/")
+		target := strings.ReplaceAll(decodeXMLEntities(xmlAttribute(tag, "Target")), "\\", "/")
 		if target == "" || strings.HasPrefix(target, "#") {
 			return false
 		}
@@ -2957,7 +2962,7 @@ func cleanTextXML(raw []byte, opts Options, actions []string) ([]byte, []string,
 	text := string(raw)
 	var cleaned string
 	removed, replaced := 0, 0
-	lower := strings.ToLower(text)
+	lower := asciiFoldMarkup(text)
 	switch {
 	case strings.Contains(lower, "<w:t"):
 		cleaned, removed, replaced = rewriteXMLTextRuns(text, "w:t", opts)
@@ -2989,7 +2994,7 @@ func xmlEscapeText(value string) string {
 }
 
 func rewriteXMLTextRuns(text, element string, opts Options) (string, int, int) {
-	lower := strings.ToLower(text)
+	lower := asciiFoldMarkup(text)
 	openNeedle := "<" + element
 	closeNeedle := "</" + element
 	openLower, closeLower := strings.ToLower(openNeedle), strings.ToLower(closeNeedle)
@@ -3055,7 +3060,7 @@ func isXMLSpace(value byte) bool {
 }
 
 func rewriteODTTextRuns(text string, opts Options) (string, int, int) {
-	lower := strings.ToLower(text)
+	lower := asciiFoldMarkup(text)
 	openNeedle, closeNeedle := "<text:p", "</text:p"
 	removed, replaced := 0, 0
 	var out strings.Builder
@@ -3153,7 +3158,7 @@ func xmlNamedBlocks(text, name string) []textBlock {
 	if name == "" {
 		return nil
 	}
-	lower := strings.ToLower(text)
+	lower := asciiFoldMarkup(text)
 	openNeedle := "<" + strings.ToLower(name)
 	closeNeedle := "</" + strings.ToLower(name)
 	blocks := []textBlock{}
@@ -3314,7 +3319,7 @@ func scrubOOXML(raw []byte, partNames ...string) ([]byte, []string) {
 			if openEnd < 0 {
 				return "", false
 			}
-			closeStart := strings.LastIndex(strings.ToLower(block), "</"+strings.ToLower(field))
+			closeStart := strings.LastIndex(asciiFoldMarkup(block), "</"+strings.ToLower(field))
 			if closeStart < openEnd {
 				return "", false
 			}
@@ -3504,7 +3509,7 @@ func parseDataURI(text string, start int) (dataURI, int, bool) {
 }
 
 func iterDataURIs(text string) []dataURI {
-	lower := strings.ToLower(text)
+	lower := asciiFoldMarkup(text)
 	uris := []dataURI{}
 	for pos := 0; pos < len(text); {
 		start := strings.Index(lower[pos:], "data:image/")
