@@ -1007,7 +1007,7 @@ func runAudit(args []string) int {
 		root = ""
 	}
 	summary := aggregateAudit(items)
-	report := map[string]any{"root": root, "files_scanned": len(items), "files_skipped": skipped, "summary": summary, "files": items}
+	report := map[string]any{"root": root, "files_scanned": summary["read"], "files_skipped": skipped, "summary": summary, "files": items}
 	if format == "sarif" {
 		writeJSON(makeAuditSARIF(report))
 	} else if format == "json" {
@@ -1181,9 +1181,14 @@ func aggregateAudit(items []map[string]any) map[string]any {
 	byKind := map[string]int{}
 	confidenceCounts := map[string]int{"confirmed": 0, "probable": 0, "informational": 0, "likely_false_positive": 0}
 	withC2PA, withAI, suspiciousText, actionable := 0, 0, 0, 0
+	unrecognized := 0
 	for _, item := range items {
 		kind := fmt.Sprint(item["kind"])
 		byKind[kind]++
+		if kind == "unknown" {
+			unrecognized++
+			continue
+		}
 		if value, _ := item["has_c2pa"].(bool); value {
 			withC2PA++
 		}
@@ -1211,14 +1216,14 @@ func aggregateAudit(items []map[string]any) map[string]any {
 			actionable++
 		}
 	}
-	return map[string]any{"total": len(items), "by_kind": byKind, "with_c2pa": withC2PA, "with_ai_metadata": withAI, "with_suspicious_text": suspiciousText, "actionable_files": actionable, "findings_by_confidence": confidenceCounts}
+	return map[string]any{"total": len(items), "read": len(items) - unrecognized, "unrecognized": unrecognized, "by_kind": byKind, "with_c2pa": withC2PA, "with_ai_metadata": withAI, "with_suspicious_text": suspiciousText, "actionable_files": actionable, "findings_by_confidence": confidenceCounts}
 }
 
 func printAuditHuman(report map[string]any) {
 	summary, _ := report["summary"].(map[string]any)
 	fmt.Printf("%s\n", cliText(
-		fmt.Sprintf("Root: %v\nFiles scanned: %v\nFiles skipped: %d\nBy kind: %v\nWith C2PA: %v\nWith AI metadata: %v\nWith suspicious text: %v\nActionable files: %v\nFindings by confidence: %v", report["root"], report["files_scanned"], len(report["files_skipped"].([]map[string]any)), summary["by_kind"], summary["with_c2pa"], summary["with_ai_metadata"], summary["with_suspicious_text"], summary["actionable_files"], summary["findings_by_confidence"]),
-		fmt.Sprintf("根目录：%v\n已扫描文件：%v\n已跳过文件：%d\n按类型：%v\n包含 C2PA：%v\n包含 AI 元数据：%v\n包含可疑文本：%v\n需处理文件：%v\n按置信度统计：%v", report["root"], report["files_scanned"], len(report["files_skipped"].([]map[string]any)), summary["by_kind"], summary["with_c2pa"], summary["with_ai_metadata"], summary["with_suspicious_text"], summary["actionable_files"], summary["findings_by_confidence"]),
+		fmt.Sprintf("Root: %v\nFiles scanned: %v\nFiles unrecognized: %v\nFiles skipped: %d\nBy kind: %v\nWith C2PA: %v\nWith AI metadata: %v\nWith suspicious text: %v\nActionable files: %v\nFindings by confidence: %v", report["root"], report["files_scanned"], summary["unrecognized"], len(report["files_skipped"].([]map[string]any)), summary["by_kind"], summary["with_c2pa"], summary["with_ai_metadata"], summary["with_suspicious_text"], summary["actionable_files"], summary["findings_by_confidence"]),
+		fmt.Sprintf("根目录：%v\n已扫描文件：%v\n未识别文件：%v\n已跳过文件：%d\n按类型：%v\n包含 C2PA：%v\n包含 AI 元数据：%v\n包含可疑文本：%v\n需处理文件：%v\n按置信度统计：%v", report["root"], report["files_scanned"], summary["unrecognized"], len(report["files_skipped"].([]map[string]any)), summary["by_kind"], summary["with_c2pa"], summary["with_ai_metadata"], summary["with_suspicious_text"], summary["actionable_files"], summary["findings_by_confidence"]),
 	))
 	for _, raw := range report["files"].([]map[string]any) {
 		path := fmt.Sprint(raw["path"])

@@ -118,7 +118,7 @@ func runAuditWebsite(args []string) int {
 		"sitemap":        sitemapURL,
 		"base":           baseURL,
 		"urls_collected": len(urls),
-		"urls_scanned":   len(files),
+		"urls_scanned":   summary["read"],
 		"urls_failed":    failures,
 		"summary":        summary,
 		"files":          files,
@@ -130,8 +130,8 @@ func runAuditWebsite(args []string) int {
 		writeJSON(makeAuditSARIF(report))
 	default:
 		fmt.Printf("%s\n", cliText(
-			fmt.Sprintf("Sitemap: %s\nURLs collected: %d\nURLs scanned: %d\nURLs failed: %d", sitemapURL, len(urls), len(files), len(failures)),
-			fmt.Sprintf("Sitemap：%s\n已收集 URL：%d\n已扫描 URL：%d\n失败 URL：%d", sitemapURL, len(urls), len(files), len(failures)),
+			fmt.Sprintf("Sitemap: %s\nURLs collected: %d\nURLs scanned: %v\nURLs unrecognized: %v\nURLs failed: %d", sitemapURL, len(urls), summary["read"], summary["unrecognized"], len(failures)),
+			fmt.Sprintf("Sitemap：%s\n已收集 URL：%d\n已扫描 URL：%v\n未识别 URL：%v\n失败 URL：%d", sitemapURL, len(urls), summary["read"], summary["unrecognized"], len(failures)),
 		))
 		fmt.Printf("%s\n", cliText(
 			fmt.Sprintf("By kind: %v\nWith C2PA: %v\nWith AI metadata: %v\nWith suspicious text: %v\nActionable files: %v\nFindings by confidence: %v", summary["by_kind"], summary["with_c2pa"], summary["with_ai_metadata"], summary["with_suspicious_text"], summary["actionable_files"], summary["findings_by_confidence"]),
