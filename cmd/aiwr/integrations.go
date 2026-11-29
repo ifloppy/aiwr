@@ -31,6 +31,7 @@ func runCheckStaged(args []string) int {
 	opts := core.DefaultOptions()
 	opts.Stylometry = checkStylometry
 	actionable := make([]map[string]any, 0, len(paths))
+	unrecognized := []string{}
 	for _, path := range paths {
 		st, err := os.Stat(path)
 		if err != nil || !st.Mode().IsRegular() {
@@ -53,11 +54,21 @@ func runCheckStaged(args []string) int {
 			return 2
 		}
 		if report.Kind == core.KindUnknown {
+			unrecognized = append(unrecognized, path)
 			continue
 		}
 		item := auditItem(report, opts)
 		if auditItemActionable(item) {
 			actionable = append(actionable, item)
+		}
+	}
+	if len(unrecognized) > 0 {
+		fmt.Fprintln(os.Stderr, cliText(
+			fmt.Sprintf("aiwr: %d file(s) not scanned (unrecognized format); no verdict:", len(unrecognized)),
+			fmt.Sprintf("aiwr：%d 个文件未扫描（无法识别格式）；无法给出结论：", len(unrecognized)),
+		))
+		for _, name := range unrecognized {
+			fmt.Fprintf(os.Stderr, "  %s\n", name)
 		}
 	}
 	if len(actionable) == 0 {
