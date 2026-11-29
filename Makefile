@@ -31,10 +31,12 @@ fmt:
 	test -z "$$(gofmt -l cmd internal)"
 
 smoke: build
-	@tmp="$$(mktemp -d)"; \
+	@set -eu; tmp="$$(mktemp -d)"; \
+	trap 'rm -rf "$$tmp"' EXIT; \
 	printf '%b' 'hello\u200bworld\n' > "$$tmp/note.txt"; \
-	./$(BIN) clean-text "$$tmp/note.txt" --json >/dev/null; \
-	test -f "$$tmp/note.cleaned.txt"; \
+	"$(abspath $(BIN))" clean-text "$$tmp/note.txt" --json >/dev/null; \
+	printf '%s\n' 'helloworld' > "$$tmp/expected.txt"; \
+	cmp "$$tmp/expected.txt" "$$tmp/note.cleaned.txt"; \
 	printf '%s\n' 'smoke ok'
 
 # The upstream Makefile names these optional smoke checks, but the referenced
