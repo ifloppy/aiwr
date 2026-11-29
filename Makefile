@@ -33,7 +33,7 @@ fmt:
 smoke: build
 	@set -eu; tmp="$$(mktemp -d)"; \
 	trap 'rm -rf "$$tmp"' EXIT; \
-	printf '%b' 'hello\u200bworld\n' > "$$tmp/note.txt"; \
+	printf '%b' 'hello\0342\0200\0213world\n' > "$$tmp/note.txt"; \
 	"$(abspath $(BIN))" clean-text "$$tmp/note.txt" --json >/dev/null; \
 	printf '%s\n' 'helloworld' > "$$tmp/expected.txt"; \
 	cmp "$$tmp/expected.txt" "$$tmp/note.cleaned.txt"; \
