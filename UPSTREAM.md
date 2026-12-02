@@ -7,7 +7,8 @@ Behavioral baseline: [guillaumemeyer/watermarks-remover](https://github.com/guil
 | Field | Current value |
 | --- | --- |
 | Upstream branch | `main` |
-| Last manual review | 2026-09-11 |
+| Last baseline manual review | 2026-09-11 |
+| Last partial maintenance review | 2026-11-29 ([#39](https://github.com/ifloppy/aiwr/pull/39)) |
 | Last reviewed release | `v0.7.0` |
 | Automated check | `.github/workflows/upstream-sync.yml`, every 30 minutes and on demand |
 | Local check | `make upstream-check` |

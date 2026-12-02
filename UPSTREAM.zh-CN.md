@@ -7,7 +7,8 @@ English version: [UPSTREAM.md](UPSTREAM.md)。
 | 字段 | 当前值 |
 | --- | --- |
 | 上游分支 | `main` |
-| 最近人工核对 | 2026-09-11 |
+| 最近基线人工核对 | 2026-09-11 |
+| 最近部分维护核对 | 2026-11-29（[#39](https://github.com/ifloppy/aiwr/pull/39)） |
 | 最近核对 release | `v0.7.0` |
 | 自动检查 | `.github/workflows/upstream-sync.yml`，每 30 分钟和手动触发 |
 | 本地检查 | `make upstream-check` |
