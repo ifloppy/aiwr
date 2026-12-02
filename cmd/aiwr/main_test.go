@@ -116,3 +116,23 @@ func TestAuditKnownTextExtensionAllowsUTF16Bytes(t *testing.T) {
 		t.Fatalf("unexpected UTF-16 audit item: %#v", item)
 	}
 }
+
+func TestAuditSummaryDistinguishesUnrecognizedFiles(t *testing.T) {
+	dir := t.TempDir()
+	known := filepath.Join(dir, "note.txt")
+	unknown := filepath.Join(dir, "data.unknownextension")
+	if err := os.WriteFile(known, []byte("hello"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(unknown, []byte{0, 1, 2, 3}, 0600); err != nil {
+		t.Fatal(err)
+	}
+	items, skipped := auditDirectory(dir, core.DefaultOptions(), "")
+	if len(skipped) != 0 {
+		t.Fatalf("unexpected skipped items: %v", skipped)
+	}
+	summary := aggregateAudit(items)
+	if summary["total"] != 2 || summary["read"] != 1 || summary["unrecognized"] != 1 {
+		t.Fatalf("unexpected audit counts: %#v", summary)
+	}
+}
