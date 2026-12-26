@@ -64,4 +64,4 @@ adapter 目录和外部维护的环境。
 4. 同步 PR 记录已对齐、降级和待移植行为。
 5. release 前运行 `go test ./...`、`go vet ./...`、`make smoke` 和目录/reflink/HTTP smoke。
 
-`upstream_head: 5a62be6338d2812372b1da440e55c82922f97d53`
+`upstream_head: 1f8e0f807369e5a988a92ebc3aa5f0b21cfb083a`
