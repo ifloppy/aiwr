@@ -88,4 +88,4 @@ and externally managed environment.
    directory/reflink/HTTP smoke checks. Do not publish third-party backend
    images as aiwr artifacts.
 
-upstream_head: 5a62be6338d2812372b1da440e55c82922f97d53
+upstream_head: 0d4f574c5d833e1b44d0d1e0db60daefe1cd8014
